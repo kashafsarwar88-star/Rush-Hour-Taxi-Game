@@ -1,0 +1,113 @@
+
+// white roads
+
+if (grid[r][c] == 0) {
+    DrawSquare(x, y, SIZE, colors[WHITE]);
+    DrawLine(x, y, x + SIZE, y, 1, colors[LIGHT_GRAY]);
+    DrawLine(x, y, x, y + SIZE, 1, colors[LIGHT_GRAY]);
+}
+
+// black buildings
+
+else if (grid[r][c] == 1) {
+    DrawSquare(x, y, SIZE, colors[BLACK]);
+}
+
+//obstacles
+
+else if (grid[r][c] == 2) {
+    DrawSquare(x, y, SIZE, colors[WHITE]);
+    DrawLine(x, y, x + SIZE, y, 1, colors[LIGHT_GRAY]);
+    DrawLine(x, y, x, y + SIZE, 1, colors[LIGHT_GRAY]);
+    DrawSquare(x + 7, y + 7, SIZE - 14, colors[ORANGE]);
+    DrawCircle(x + SIZE / 2, y + SIZE / 2 + 2, 9, colors[GREEN]);
+}
+
+// play taxi with wheels
+
+void drawCar() {
+    int x = 20 + carCol * SIZE;
+    int y = 20 + carRow * SIZE;
+
+    if (taxiColor == 1)
+        DrawSquare(x + 5, y + 10, SIZE - 10, colors[YELLOW]);
+    else
+        DrawSquare(x + 5, y + 10, SIZE - 10, colors[RED]);
+
+    // Small black wheels at the bottom
+    DrawCircle(x + 11, y + 8, 4, colors[BLACK]);
+    DrawCircle(x + SIZE - 11, y + 8, 4, colors[BLACK]);
+}
+
+//movement and wall collision
+
+int nextRow = carRow;
+int nextCol = carCol;
+
+if (key == GLUT_KEY_LEFT)  nextCol--;
+if (key == GLUT_KEY_RIGHT) nextCol++;
+if (key == GLUT_KEY_UP)    nextRow++;
+if (key == GLUT_KEY_DOWN)  nextRow--;
+
+if (nextRow >= 0 && nextRow < ROWS && nextCol >= 0 && nextCol < COLS) {
+    if (grid[nextRow][nextCol] != 1) {
+        carRow = nextRow;
+        carCol = nextCol;
+    }
+}
+
+
+//top hud bar
+
+void drawTopBar() {
+    DrawString(20, 800, "Driver: Player", colors[WHITE]);
+
+    if (taxiColor == 1)
+        DrawString(330, 800, "Taxi: YELLOW", colors[YELLOW]);
+    else
+        DrawString(330, 800, "Taxi: RED", colors[RED]);
+
+    DrawString(580, 800, "Score: " + Num2Str(score) + "  Time: " + Num2Str(timeLeft) + "s", colors[YELLOW]);
+}
+
+
+//main menu
+
+void drawMenu() {
+    DrawString(330, 620, "=== RUSH HOUR ===", colors[YELLOW]);
+    
+    if (taxiColor == 1)
+        DrawString(280, 540, "Taxi: YELLOW  (Press T to change)", colors[YELLOW]);
+    else
+        DrawString(280, 540, "Taxi: RED  (Press T to change)", colors[RED]);
+
+    DrawString(300, 440, "1. Start New Game", colors[WHITE]);
+    DrawString(300, 380, "2. View Leaderboard", colors[WHITE]);
+    DrawString(300, 320, "ESC. Exit", colors[WHITE]);
+}
+
+
+//leaderboard file reading
+
+void drawLeaderboard() {
+    DrawString(320, 620, "LEADERBOARD", colors[YELLOW]);
+
+    ifstream file("highscores.txt");
+    if (file.is_open()) {
+        string line;
+        int y = 520;
+        while (getline(file, line)) {
+            DrawString(300, y, line, colors[WHITE]);
+            y -= 40;
+        }
+        file.close();
+    } else {
+        DrawString(300, 520, "1. Player 1 - 100", colors[WHITE]);
+        DrawString(300, 470, "2. Player 2 - 50", colors[WHITE]);
+    }
+
+    DrawString(300, 280, "Press B to go Back", colors[YELLOW]);
+}
+
+
+//
