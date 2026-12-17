@@ -1,325 +1,280 @@
-// ============================================================
-//  game.cpp  –  Rush Hour Game
-//  Department of Computing
-//
-//  HOW TO BUILD AND RUN:
-//    1. bash install-libraries.sh   (only needed once)
-//    2. make
-//    3. ./game
-//
-//  This is the main file you will edit to build your game.
-//  Read the comments carefully – every section is explained.
-// ============================================================
+// Name: Kashaf Iman
+// Roll no : 260201071
+// Section: CS 07(A)
 
-#include "util.h"    // drawing helpers (DrawCircle, DrawSquare, etc.)
-#include <iostream>  // for cout / cin
-#include <string>    // for string
-#include <cmath>     // for cos, sin, sqrt, etc.
+
+#include "util.h"
+#include <iostream>
+#include <string>
+#include <cmath>
+#include <fstream>
 
 using namespace std;
 
-
 // ============================================================
 //  GLOBAL VARIABLES
-//  Variables declared here are accessible from every function.
-//  Think of them as the "memory" of your game.
 // ============================================================
+int screen = 0;       // 0 = Menu, 1 = Leaderboard, 2 = Playing
+int taxiColor = 1;    // 1 = YELLOW, 2 = RED
 
-// Position of the player's car (x = horizontal, y = vertical).
-// (0, 0) is the bottom-left corner of the window.
-int carX = 400;
-int carY = 400;
+int carRow = 19;      // Starting row (top-left corner)
+int carCol = 0;       // Starting column (top-left corner)
 
-// The player's score (increases as the game progresses).
 int score = 0;
+int timeLeft = 180;
 
-// Controls which direction the demo car is moving.
-// true  -> moving left
-// false -> moving right
-bool movingLeft = true;
+// 20 x 20 Grid (matches your screenshot)
+const int ROWS = 20;
+const int COLS = 20;
+const int SIZE = 38;  // size of each box in pixels
 
+// 0 = White Road, 1 = Black Building, 2 = Yellow/Green Tree
+int grid[ROWS][COLS] = {
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,2,0,0,1,0,0,0,0,1,0,0,0,0,1,2,0,0,0},
+    {0,0,0,1,0,1,1,0,0,0,1,0,1,0,0,1,0,0,0,0},
+    {0,1,0,1,0,0,0,0,1,0,0,0,1,1,0,0,0,1,0,0},
+    {0,1,0,0,0,1,0,0,1,0,2,0,0,0,0,1,0,1,0,0},
+    {0,0,0,1,1,1,0,0,0,0,1,0,0,1,0,1,0,0,0,0},
+    {0,0,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0,2,0,0},
+    {0,1,1,0,2,0,0,1,0,0,0,0,1,1,0,0,0,0,0,0},
+    {0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0},
+    {0,0,1,0,1,0,0,1,0,1,0,0,2,0,0,1,0,0,1,0},
+    {0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0},
+    {0,0,0,0,0,1,0,0,0,1,0,0,1,0,0,1,2,0,0,0},
+    {0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0},
+    {0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0},
+    {0,0,0,1,0,2,0,1,0,0,0,1,0,1,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,2,0,0,0},
+    {0,1,1,0,0,1,0,0,0,1,0,0,0,0,0,1,1,0,0,0},
+    {0,1,0,0,0,1,0,2,0,0,0,1,0,0,0,1,0,0,0,0},
+    {0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0},
+    {0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0}
+};
 
 // ============================================================
-//  SetCanvasSize
-//
-//  Sets up the coordinate system for the game window.
-//  After this call, positions go from (0,0) at the
-//  bottom-left to (width-1, height-1) at the top-right.
-//
-//  You do NOT need to change this function.
+//  SetCanvasSize (Same as starter code)
 // ============================================================
 void SetCanvasSize(int width, int height) {
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    glOrtho(0, width, 0, height, -1, 1);  // map pixels to screen coordinates
+    glOrtho(0, width, 0, height, -1, 1);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 }
 
+// ============================================================
+//  Menu Screen
+// ============================================================
+void drawMenu() {
+    DrawString(330, 620, "=== RUSH HOUR ===", colors[YELLOW]);
+    
+    if (taxiColor == 1)
+        DrawString(280, 540, "Taxi: YELLOW  (Press T to change)", colors[YELLOW]);
+    else
+        DrawString(280, 540, "Taxi: RED  (Press T to change)", colors[RED]);
 
-// ============================================================
-//  drawCar
-//
-//  Draws the player's car as a white square at (carX, carY).
-//  To change the car's appearance, modify what's inside here.
-// ============================================================
-void drawCar() {
-    DrawSquare(carX, carY, 20, colors[WHITE]);
+    DrawString(300, 440, "1. Start New Game", colors[WHITE]);
+    DrawString(300, 380, "2. View Leaderboard", colors[WHITE]);
+    DrawString(300, 320, "ESC. Exit", colors[WHITE]);
 }
 
+// ============================================================
+//  Leaderboard Screen
+// ============================================================
+void drawLeaderboard() {
+    DrawString(320, 620, "LEADERBOARD", colors[YELLOW]);
+
+    ifstream file("highscores.txt");
+    if (file.is_open()) {
+        string line;
+        int y = 520;
+        while (getline(file, line)) {
+            DrawString(300, y, line, colors[WHITE]);
+            y -= 40;
+        }
+        file.close();
+    } else {
+        DrawString(300, 520, "1. Player 1 - 100", colors[WHITE]);
+        DrawString(300, 470, "2. Player 2 - 50", colors[WHITE]);
+    }
+
+    DrawString(300, 280, "Press B to go Back", colors[YELLOW]);
+}
 
 // ============================================================
-//  moveDemoCar
-//
-//  Automatically bounces the car left and right across the
-//  screen to demonstrate the Timer function.
-//  This is just an example – you can replace it with your
-//  own movement logic.
+//  Top Header Bar (Exact match to screenshot)
 // ============================================================
-void moveDemoCar() {
-    if (movingLeft) {
-        carX -= 10;             // move left by 10 pixels
-        if (carX < 100) {
-            movingLeft = false; // reverse direction at the left edge
-        }
-    } else {
-        carX += 10;             // move right by 10 pixels
-        if (carX > 900) {
-            movingLeft = true;  // reverse direction at the right edge
+void drawTopBar() {
+    DrawString(20, 800, "Driver: Player", colors[WHITE]);
+
+    if (taxiColor == 1)
+        DrawString(330, 800, "Taxi: YELLOW", colors[YELLOW]);
+    else
+        DrawString(330, 800, "Taxi: RED", colors[RED]);
+
+    DrawString(580, 800, "Score: " + Num2Str(score) + "  Time: " + Num2Str(timeLeft) + "s", colors[YELLOW]);
+}
+
+// ============================================================
+//  20x20 Grid Board (White roads, Black walls, Green/Yellow trees)
+// ============================================================
+void drawBoard() {
+    int startX = 20;
+    int startY = 20;
+
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            int x = startX + c * SIZE;
+            int y = startY + r * SIZE;
+
+            if (grid[r][c] == 0) {
+                // White Road with thin gray border
+                DrawSquare(x, y, SIZE, colors[WHITE]);
+                DrawLine(x, y, x + SIZE, y, 1, colors[LIGHT_GRAY]);
+                DrawLine(x, y, x, y + SIZE, 1, colors[LIGHT_GRAY]);
+            }
+            else if (grid[r][c] == 1) {
+                // Black Building
+                DrawSquare(x, y, SIZE, colors[BLACK]);
+            }
+            else if (grid[r][c] == 2) {
+                // Road background + Yellow box + Green tree circle
+                DrawSquare(x, y, SIZE, colors[WHITE]);
+                DrawLine(x, y, x + SIZE, y, 1, colors[LIGHT_GRAY]);
+                DrawLine(x, y, x, y + SIZE, 1, colors[LIGHT_GRAY]);
+                DrawSquare(x + 7, y + 7, SIZE - 14, colors[ORANGE]);
+                DrawCircle(x + SIZE / 2, y + SIZE / 2 + 2, 9, colors[GREEN]);
+            }
         }
     }
 }
 
+// ============================================================
+//  Player Taxi (Yellow/Red car with two black wheels)
+// ============================================================
+void drawCar() {
+    int x = 20 + carCol * SIZE;
+    int y = 20 + carRow * SIZE;
+
+    if (taxiColor == 1)
+        DrawSquare(x + 5, y + 10, SIZE - 10, colors[YELLOW]);
+    else
+        DrawSquare(x + 5, y + 10, SIZE - 10, colors[RED]);
+
+    // Small black wheels at the bottom
+    DrawCircle(x + 11, y + 8, 4, colors[BLACK]);
+    DrawCircle(x + SIZE - 11, y + 8, 4, colors[BLACK]);
+}
 
 // ============================================================
 //  GameDisplay
-//
-//  This function is called automatically every frame to draw
-//  everything on screen.
-//
-//  ORDER MATTERS: things drawn later appear on top of things
-//  drawn earlier (like layers of paper).
-//
-//  To add new objects, call drawing functions from util.h here.
 // ============================================================
 void GameDisplay() {
+    // Dark background (matches top bar color in screenshot)
+    glClearColor(0.08f, 0.08f, 0.12f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
 
-    // --- Set background color (Red, Green, Blue, Alpha) ---
-    // All values are between 0.0 (dark) and 1.0 (bright).
-    // Currently set to solid black.
-    glClearColor(0.0, 0.0, 0.0, 1.0);
-    glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
+    if (screen == 0) {
+        drawMenu();
+    }
+    else if (screen == 1) {
+        drawLeaderboard();
+    }
+    else if (screen == 2) {
+        drawTopBar();
+        drawBoard();
+        drawCar();
+    }
 
-    // --- Draw game objects ---
-
-    // A red square near the bottom center (x=400, y=20, size=40)
-    DrawSquare(400, 20, 40, colors[RED]);
-
-    // A green square in the middle area
-    DrawSquare(250, 250, 20, colors[GREEN]);
-
-    // Display the player's score in the top-left area
-    DrawString(50, 800, "Score = " + Num2Str(score), colors[MISTY_ROSE]);
-
-    // A triangle: three corner points, then a color
-    DrawTriangle(300, 450,   // vertex 1 (x1, y1)
-                 340, 450,   // vertex 2 (x2, y2)
-                 320, 490,   // vertex 3 (x3, y3)
-                 colors[MISTY_ROSE]);
-
-    // A vertical line from (550, 50) to (550, 480) with thickness 10
-    DrawLine(550, 50, 550, 480, 10, colors[MISTY_ROSE]);
-
-    // Three red circles in a row (like traffic lights or lives)
-    DrawCircle(50, 670, 10, colors[RED]);
-    DrawCircle(70, 670, 10, colors[RED]);
-    DrawCircle(90, 670, 10, colors[RED]);
-
-    // Some rounded rectangles – (x, y, width, height, color, corner_radius)
-    DrawRoundRect(500, 200,  50, 100, colors[DARK_SEA_GREEN],   70);
-    DrawRoundRect(100, 200, 100,  50, colors[DARK_OLIVE_GREEN],  20);
-    DrawRoundRect(100, 100,  50, 100, colors[DARK_OLIVE_GREEN],  30);
-    DrawRoundRect(200, 100, 100,  50, colors[LIME_GREEN],        40);
-    DrawRoundRect(350, 100, 100,  50, colors[LIME_GREEN],        20);
-
-    // Draw the player's car
-    drawCar();
-
-    // Show everything on screen (do not remove this line)
     glutSwapBuffers();
 }
 
-
 // ============================================================
-//  NonPrintableKeys
-//
-//  Called automatically when an arrow key (or similar
-//  non-letter key) is pressed.
-//
-//  key  -> which key was pressed (e.g. GLUT_KEY_LEFT)
-//  x, y -> mouse position when the key was pressed (pixels)
+//  Arrow Keys (Move Taxi + Stop at Black Buildings)
 // ============================================================
 void NonPrintableKeys(int key, int x, int y) {
+    if (screen == 2) {
+        int nextRow = carRow;
+        int nextCol = carCol;
 
-    if (key == GLUT_KEY_LEFT) {
-        carX -= 10;         // move car left
-    }
-    else if (key == GLUT_KEY_RIGHT) {
-        carX += 10;         // move car right
-    }
-    else if (key == GLUT_KEY_UP) {
-        carY += 10;         // move car up
-    }
-    else if (key == GLUT_KEY_DOWN) {
-        carY -= 10;         // move car down
+        if (key == GLUT_KEY_LEFT)  nextCol--;
+        if (key == GLUT_KEY_RIGHT) nextCol++;
+        if (key == GLUT_KEY_UP)    nextRow++;
+        if (key == GLUT_KEY_DOWN)  nextRow--;
+
+        if (nextRow >= 0 && nextRow < ROWS && nextCol >= 0 && nextCol < COLS) {
+            if (grid[nextRow][nextCol] != 1) {
+                carRow = nextRow;
+                carCol = nextCol;
+            }
+        }
     }
 
-    glutPostRedisplay();    // redraw the screen after the key press
+    glutPostRedisplay();
 }
 
-
 // ============================================================
-//  PrintableKeys
-//
-//  Called automatically when a regular key (a letter, number,
-//  Enter, Escape, etc.) is pressed.
-//
-//  key  -> ASCII code of the key pressed
-//  x, y -> mouse position when the key was pressed (pixels)
+//  Keyboard Keys (Menu Navigation)
 // ============================================================
 void PrintableKeys(unsigned char key, int x, int y) {
-
-    // Press Escape (ASCII 27) to close the game
-    if (key == 27) {
+    if (key == 27) { // ESC
         exit(0);
     }
 
-    // Press 'b' or 'B' to place a bomb (placeholder – add your logic here)
-    if (key == 'b' || key == 'B') {
-        cout << "Bomb placed at (" << carX << ", " << carY << ")" << endl;
+    if (screen == 0) {
+        if (key == '1') screen = 2;
+        if (key == '2') screen = 1;
+        if (key == 't' || key == 'T') {
+            taxiColor = (taxiColor == 1) ? 2 : 1;
+        }
+    }
+    else if (screen == 1) {
+        if (key == 'b' || key == 'B') screen = 0;
+    }
+    else if (screen == 2) {
+        if (key == 'm' || key == 'M') screen = 0;
     }
 
-    glutPostRedisplay();    // redraw the screen after the key press
+    glutPostRedisplay();
 }
 
-
 // ============================================================
-//  Timer
-//
-//  Called automatically at a regular interval (every 100 ms
-//  by default, which is about 10 times per second).
-//
-//  Use this function to:
-//    - Move objects automatically
-//    - Check for collisions
-//    - Update the score
-//    - Spawn enemies
-//
-//  Do NOT remove the glutTimerFunc call at the bottom –
-//  it schedules the next Timer call.
+//  Timer (Ready for Part 2)
 // ============================================================
 void Timer(int unused) {
-
-    // Move the demo car back and forth automatically
-    moveDemoCar();
-
-    // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(100, Timer, 0);
-
-    glutPostRedisplay();    // redraw the screen after each timer tick
-}
-
-
-// ============================================================
-//  MouseMoved
-//
-//  Called automatically when the mouse moves inside the window
-//  WITHOUT any button being held down.
-//
-//  x, y -> current mouse position in window pixels
-//  Note: y = 0 is the TOP of the window (opposite of drawing coords)
-// ============================================================
-void MouseMoved(int x, int y) {
-    // Uncomment the line below to print mouse position to the terminal:
-    // cout << "Mouse at (" << x << ", " << y << ")" << endl;
     glutPostRedisplay();
 }
 
-
-// ============================================================
-//  MousePressedAndMoved
-//
-//  Called automatically when the mouse moves inside the window
-//  WITH a button held down (i.e. click-and-drag).
-//
-//  x, y -> current mouse position in window pixels
-// ============================================================
-void MousePressedAndMoved(int x, int y) {
-    // Uncomment the line below to print mouse position to the terminal:
-    // cout << "Dragging at (" << x << ", " << y << ")" << endl;
-    glutPostRedisplay();
-}
-
-
-// ============================================================
-//  MouseClicked
-//
-//  Called automatically when a mouse button is pressed or
-//  released inside the game window.
-//
-//  button -> which button: GLUT_LEFT_BUTTON or GLUT_RIGHT_BUTTON
-//  state  -> GLUT_DOWN (pressed) or GLUT_UP (released)
-//  x, y   -> mouse position when the click happened (pixels)
-// ============================================================
-void MouseClicked(int button, int state, int x, int y) {
-
-    if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN) {
-        cout << "Left click at (" << x << ", " << y << ")" << endl;
-    }
-    else if (button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN) {
-        cout << "Right click at (" << x << ", " << y << ")" << endl;
-    }
-
-    glutPostRedisplay();
-}
-
+void MouseMoved(int x, int y) { glutPostRedisplay(); }
+void MousePressedAndMoved(int x, int y) { glutPostRedisplay(); }
+void MouseClicked(int button, int state, int x, int y) { glutPostRedisplay(); }
 
 // ============================================================
 //  main
-//
-//  This is where the program starts.
-//  It sets up the window and registers all the callback
-//  functions above so the library knows which function to call
-//  for drawing, key presses, mouse events, and the timer.
-//
-//  You generally do NOT need to change this function.
 // ============================================================
 int main(int argc, char* argv[]) {
-
-    int windowWidth  = 1020;
+    int windowWidth = 800;
     int windowHeight = 840;
 
-    InitRandomizer();                              // seed the random number generator
+    InitRandomizer();
 
-    glutInit(&argc, argv);                         // initialize the graphics library
-    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);  // use double-buffering for smooth animation
-    glutInitWindowPosition(50, 50);                // position of the window on screen
-    glutInitWindowSize(windowWidth, windowHeight); // size of the window in pixels
-    glutCreateWindow("Rush Hour - Department of Computing"); // window title bar text
-    SetCanvasSize(windowWidth, windowHeight);      // set up the coordinate system
+    glutInit(&argc, argv);
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);
+    glutInitWindowPosition(50, 50);
+    glutInitWindowSize(windowWidth, windowHeight);
+    glutCreateWindow("Rush Hour - PF Project");
+    SetCanvasSize(windowWidth, windowHeight);
 
-    // Tell the library which functions to call for each event:
-    glutDisplayFunc(GameDisplay);           // draw the scene
-    glutSpecialFunc(NonPrintableKeys);      // arrow keys, F-keys, etc.
-    glutKeyboardFunc(PrintableKeys);        // letters, numbers, Escape, etc.
-    glutMouseFunc(MouseClicked);            // mouse button clicks
-    glutPassiveMotionFunc(MouseMoved);      // mouse movement (no button held)
-    glutMotionFunc(MousePressedAndMoved);   // mouse movement (button held down)
-    glutTimerFunc(100, Timer, 0);           // start the timer (fires every 100 ms)
+    glutDisplayFunc(GameDisplay);
+    glutSpecialFunc(NonPrintableKeys);
+    glutKeyboardFunc(PrintableKeys);
+    glutMouseFunc(MouseClicked);
+    glutPassiveMotionFunc(MouseMoved);
+    glutMotionFunc(MousePressedAndMoved);
+    glutTimerFunc(100, Timer, 0);
 
-    // Hand control to the library – it will call our functions as needed.
-    // This line never returns.
     glutMainLoop();
-
     return 0;
 }
