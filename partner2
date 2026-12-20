@@ -1,0 +1,182 @@
+// ============================================================
+//  PARTNER 2: Pointers, Roaming AI Traffic, 4 Passengers,
+//             Level Progression, Timer, Game Over & File Saving
+// ============================================================
+
+// 1. Global Variables (Partner 2)
+int score = 0;
+int level = 1;          // BONUS 1: Level progression
+int timeLeft = 180;
+int timerCount = 0;
+int trafficSpeed = 3;
+string gameOverReason = "";
+
+// BONUS 2: 4 Passengers & 4 Separate Destinations
+const int NUM_PASSENGERS = 4;
+int passRow[NUM_PASSENGERS];
+int passCol[NUM_PASSENGERS];
+int destRow[NUM_PASSENGERS];
+int destCol[NUM_PASSENGERS];
+bool pickedUp[NUM_PASSENGERS];
+
+// Dynamic Traffic Cars (Pointers + new/delete requirement)
+// trafficDir: 0 = Up, 1 = Down, 2 = Left, 3 = Right
+int numCars = 3;
+int* trafficRow = nullptr;
+int* trafficCol = nullptr;
+int* trafficDir = nullptr;
+
+// 2. Helper Functions (Partner 2)
+int getPassengersInTaxi() {
+    int count = 0;
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        if (pickedUp[i]) count++;
+    }
+    return count;
+}
+
+void spawnRandomSpot(int &r, int &c) {
+    do {
+        r = rand() % ROWS;
+        c = rand() % COLS;
+    } while (grid[r][c] != 0 || (r == carRow && c == carCol));
+}
+
+// Save Final Score to highscores.txt (File Writing)
+void saveScore() {
+    ofstream file("highscores.txt", ios::app);
+    if (file.is_open()) {
+        file << "Player - " << score << " (Lv." << level << ")" << endl;
+        file.close();
+    }
+}
+
+// Trigger Instant Game Over (Out)
+void triggerGameOver(string reason) {
+    gameOverReason = reason;
+    saveScore();
+    screen = 3;
+}
+
+// 3. Game Over Screen
+void drawGameOver() {
+    DrawString(330, 580, "=== GAME OVER ===", colors[RED]);
+    DrawString(270, 510, gameOverReason, colors[ORANGE]);
+    DrawString(300, 440, "Score: " + Num2Str(score) + "  |  Level: " + Num2Str(level), colors[YELLOW]);
+    DrawString(280, 380, "Score saved to highscores.txt", colors[GREEN]);
+    DrawString(280, 300, "Press 1 to Play Again | M for Menu", colors[WHITE]);
+}
+
+// 4. Draw 4 Passengers (P1-P4) and Matching Destinations (D1-D4)
+void drawPassengersAndDests() {
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        if (!pickedUp[i]) {
+            int x = 20 + passCol[i] * SIZE;
+            int y = 20 + passRow[i] * SIZE;
+            DrawSquare(x + 3, y + 3, SIZE - 6, colors[MAGENTA]);
+            DrawString(x + 8, y + 10, "P" + Num2Str(i + 1), colors[WHITE]);
+        } else {
+            int x = 20 + destCol[i] * SIZE;
+            int y = 20 + destRow[i] * SIZE;
+            DrawSquare(x + 3, y + 3, SIZE - 6, colors[DARK_GREEN]);
+            DrawString(x + 8, y + 10, "D" + Num2Str(i + 1), colors[WHITE]);
+        }
+    }
+}
+
+// 5. Draw AI Traffic Cars
+void drawTraffic() {
+    for (int i = 0; i < numCars; i++) {
+        int x = 20 + trafficCol[i] * SIZE;
+        int y = 20 + trafficRow[i] * SIZE;
+        DrawSquare(x + 6, y + 10, SIZE - 12, colors[BLUE]);
+        DrawCircle(x + 11, y + 8, 4, colors[BLACK]);
+        DrawCircle(x + SIZE - 11, y + 8, 4, colors[BLACK]);
+    }
+}
+
+// 6. Pick/Drop Passengers & Level Up Logic (Inside PrintableKeys)
+if (key == ' ' && !isPaused) {
+    for (int i = 0; i < NUM_PASSENGERS; i++) {
+        if (!pickedUp[i]) {
+            if (abs(carRow - passRow[i]) <= 1 && abs(carCol - passCol[i]) <= 1) {
+                pickedUp[i] = true;
+                spawnRandomSpot(destRow[i], destCol[i]);
+            }
+        } else {
+            if (abs(carRow - destRow[i]) <= 1 && abs(carCol - destCol[i]) <= 1) {
+                pickedUp[i] = false;
+                score += 10;
+                if (score >= 20 && level < 2) { level = 2; trafficSpeed = 2; }
+                if (score >= 40 && level < 3) { level = 3; trafficSpeed = 1; }
+                spawnRandomSpot(passRow[i], passCol[i]);
+            }
+        }
+    }
+}
+
+// 7. Instant Out on Tree or Traffic Collision (Inside NonPrintableKeys)
+if (grid[carRow][carCol] == 2) {
+    triggerGameOver("You crashed into a TREE!");
+}
+for (int i = 0; i < numCars; i++) {
+    if (carRow == trafficRow[i] && carCol == trafficCol[i]) {
+        triggerGameOver("You crashed into a TRAFFIC CAR!");
+    }
+}
+
+// 8. Roaming AI Traffic + Countdown Timer (Timer Function)
+void Timer(int unused) {
+    if (screen == 2 && !isPaused) {
+        timerCount++;
+
+        // Move traffic cars randomly (Up, Down, Left, Right)
+        if (timerCount % trafficSpeed == 0) {
+            for (int i = 0; i < numCars; i++) {
+                if (rand() % 5 == 0) trafficDir[i] = rand() % 4;
+
+                int nextRow = trafficRow[i];
+                int nextCol = trafficCol[i];
+
+                if (trafficDir[i] == 0) nextRow++;      // Up
+                else if (trafficDir[i] == 1) nextRow--; // Down
+                else if (trafficDir[i] == 2) nextCol--; // Left
+                else if (trafficDir[i] == 3) nextCol++; // Right
+
+                if (nextRow >= 0 && nextRow < ROWS && nextCol >= 0 && nextCol < COLS
+                    && grid[nextRow][nextCol] != 1) {
+                    trafficRow[i] = nextRow;
+                    trafficCol[i] = nextCol;
+                } else {
+                    trafficDir[i] = rand() % 4;
+                }
+
+                if (trafficRow[i] == carRow && trafficCol[i] == carCol) {
+                    triggerGameOver("Hit by a TRAFFIC CAR!");
+                }
+            }
+        }
+
+        // Countdown every 1 second
+        if (timerCount % 10 == 0) {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                timeLeft = 0;
+                triggerGameOver("TIME'S UP!");
+            }
+        }
+    }
+
+    glutTimerFunc(100, Timer, 0);
+    glutPostRedisplay();
+}
+
+// 9. Dynamic Memory Allocation & Deallocation (In main & ESC exit)
+trafficRow = new int[numCars]{19, 10, 0};
+trafficCol = new int[numCars]{6, 2, 12};
+trafficDir = new int[numCars]{3, 0, 2};
+
+// On exit:
+delete[] trafficRow;
+delete[] trafficCol;
+delete[] trafficDir;

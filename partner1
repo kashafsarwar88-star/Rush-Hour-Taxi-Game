@@ -1,30 +1,134 @@
 
-// white roads
+// ============================================================
+//  PARTNER 1: UI, Map, Player Taxi, Controls, Fuel & Pause
+// ============================================================
 
-if (grid[r][c] == 0) {
-    DrawSquare(x, y, SIZE, colors[WHITE]);
-    DrawLine(x, y, x + SIZE, y, 1, colors[LIGHT_GRAY]);
-    DrawLine(x, y, x, y + SIZE, 1, colors[LIGHT_GRAY]);
+// 1. Global Variables (Partner 1)
+int screen = 0;        // 0 = Menu, 1 = Leaderboard, 2 = Playing, 3 = Game Over
+int taxiColor = 1;     // 1 = YELLOW, 2 = RED
+bool isPaused = false; // BONUS 1: Pause/Resume state
+
+int carRow = 19;       // Starting row (top-left corner)
+int carCol = 0;        // Starting column (top-left corner)
+int fuel = 100;        // BONUS 2: Fuel system (0 to 100)
+
+const int ROWS = 20;
+const int COLS = 20;
+const int SIZE = 38;
+
+// 0 = White Road, 1 = Black Building, 2 = Tree, 3 = Fuel Station (F)
+int grid[ROWS][COLS] = {
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,2,0,0,1,0,0,0,0,1,0,0,0,0,1,2,0,0,0},
+    {0,0,0,1,0,1,1,0,0,0,1,0,1,0,0,1,0,0,0,0},
+    {0,1,0,1,0,0,0,0,1,0,0,0,1,1,0,0,0,1,0,0},
+    {0,1,0,0,0,1,0,0,1,0,2,0,0,0,0,1,0,1,0,0},
+    {0,0,0,1,1,1,0,0,0,0,1,0,0,1,0,1,0,0,3,0},
+    {0,0,0,0,0,0,0,1,0,0,1,0,0,1,0,0,0,2,0,0},
+    {0,1,1,0,2,0,0,1,0,0,0,0,1,1,0,0,0,0,0,0},
+    {0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,1,0,0,1,0},
+    {0,0,1,0,1,0,0,1,0,1,0,0,2,0,0,1,0,0,1,0},
+    {0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0},
+    {0,0,0,0,0,1,0,0,0,1,0,0,1,0,0,1,2,0,0,0},
+    {0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,1,0,0},
+    {0,1,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0},
+    {0,0,0,1,0,2,0,1,0,0,0,1,0,1,0,0,0,0,0,0},
+    {0,0,0,0,3,0,0,0,0,1,0,0,0,1,0,0,2,0,0,0},
+    {0,1,1,0,0,1,0,0,0,1,0,0,0,0,0,1,1,0,0,0},
+    {0,1,0,0,0,1,0,2,0,0,0,1,0,0,0,1,0,0,0,0},
+    {0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0},
+    {0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0}
+};
+
+// 2. Main Menu Screen
+void drawMenu() {
+    DrawString(330, 620, "=== RUSH HOUR ===", colors[YELLOW]);
+
+    if (taxiColor == 1)
+        DrawString(280, 540, "Taxi: YELLOW  (Press T to change)", colors[YELLOW]);
+    else
+        DrawString(280, 540, "Taxi: RED  (Press T to change)", colors[RED]);
+
+    DrawString(300, 440, "1. Start New Game", colors[WHITE]);
+    DrawString(300, 380, "2. View Leaderboard", colors[WHITE]);
+    DrawString(300, 320, "ESC. Exit", colors[WHITE]);
+    DrawString(190, 220, "Arrows = Drive | SPACE = Pick/Drop | P = Pause", colors[CYAN]);
+    DrawString(200, 180, "Pick P1-P4 & drop at matching D1-D4!", colors[MAGENTA]);
 }
 
-// black buildings
+// 3. Leaderboard Screen (File Reading)
+void drawLeaderboard() {
+    DrawString(320, 620, "LEADERBOARD", colors[YELLOW]);
 
-else if (grid[r][c] == 1) {
-    DrawSquare(x, y, SIZE, colors[BLACK]);
+    ifstream file("highscores.txt");
+    if (file.is_open()) {
+        string line;
+        int y = 520;
+        while (getline(file, line) && y > 300) {
+            DrawString(300, y, line, colors[WHITE]);
+            y -= 40;
+        }
+        file.close();
+    } else {
+        DrawString(300, 520, "No scores yet!", colors[WHITE]);
+    }
+
+    DrawString(300, 240, "Press B to go Back", colors[YELLOW]);
 }
 
-//obstacles
+// 4. Top Header Bar (with Fuel & Pause Indicator)
+void drawTopBar() {
+    DrawString(20, 800, "Lv:" + Num2Str(level), colors[CYAN]);
+    DrawString(95, 800, "Fuel:" + Num2Str(fuel) + "%", (fuel > 25) ? colors[GREEN] : colors[RED]);
+    DrawString(235, 800, "Pass:" + Num2Str(getPassengersInTaxi()) + "/4", colors[MAGENTA]);
 
-else if (grid[r][c] == 2) {
-    DrawSquare(x, y, SIZE, colors[WHITE]);
-    DrawLine(x, y, x + SIZE, y, 1, colors[LIGHT_GRAY]);
-    DrawLine(x, y, x, y + SIZE, 1, colors[LIGHT_GRAY]);
-    DrawSquare(x + 7, y + 7, SIZE - 14, colors[ORANGE]);
-    DrawCircle(x + SIZE / 2, y + SIZE / 2 + 2, 9, colors[GREEN]);
+    if (taxiColor == 1)
+        DrawString(370, 800, "Taxi:YEL", colors[YELLOW]);
+    else
+        DrawString(370, 800, "Taxi:RED", colors[RED]);
+
+    DrawString(510, 800, "Score:" + Num2Str(score) + " Time:" + Num2Str(timeLeft) + "s", colors[YELLOW]);
+
+    if (isPaused) {
+        DrawString(340, 420, "=== PAUSED ===", colors[RED]);
+    }
 }
 
-// play taxi with wheels
+// 5. 20x20 Grid Board (Roads, Buildings, Trees, Fuel Stations)
+void drawBoard() {
+    int startX = 20;
+    int startY = 20;
 
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            int x = startX + c * SIZE;
+            int y = startY + r * SIZE;
+
+            if (grid[r][c] == 0) {
+                DrawSquare(x, y, SIZE, colors[WHITE]);
+                DrawLine(x, y, x + SIZE, y, 1, colors[LIGHT_GRAY]);
+                DrawLine(x, y, x, y + SIZE, 1, colors[LIGHT_GRAY]);
+            }
+            else if (grid[r][c] == 1) {
+                DrawSquare(x, y, SIZE, colors[BLACK]);
+            }
+            else if (grid[r][c] == 2) {
+                DrawSquare(x, y, SIZE, colors[WHITE]);
+                DrawLine(x, y, x + SIZE, y, 1, colors[LIGHT_GRAY]);
+                DrawLine(x, y, x, y + SIZE, 1, colors[LIGHT_GRAY]);
+                DrawSquare(x + 7, y + 7, SIZE - 14, colors[ORANGE]);
+                DrawCircle(x + SIZE / 2, y + SIZE / 2 + 2, 9, colors[GREEN]);
+            }
+            else if (grid[r][c] == 3) {
+                // Fuel Station (Green square with 'F')
+                DrawSquare(x, y, SIZE, colors[GREEN]);
+                DrawString(x + 13, y + 11, "F", colors[WHITE]);
+            }
+        }
+    }
+}
+
+// 6. Player Taxi Drawing
 void drawCar() {
     int x = 20 + carCol * SIZE;
     int y = 20 + carRow * SIZE;
@@ -34,80 +138,50 @@ void drawCar() {
     else
         DrawSquare(x + 5, y + 10, SIZE - 10, colors[RED]);
 
-    // Small black wheels at the bottom
     DrawCircle(x + 11, y + 8, 4, colors[BLACK]);
     DrawCircle(x + SIZE - 11, y + 8, 4, colors[BLACK]);
 }
 
-//movement and wall collision
+// 7. Player Movement, Wall Block & Fuel Logic (Inside NonPrintableKeys)
+if (screen == 2 && !isPaused) {
+    int nextRow = carRow;
+    int nextCol = carCol;
 
-int nextRow = carRow;
-int nextCol = carCol;
+    if (key == GLUT_KEY_LEFT)  nextCol--;
+    if (key == GLUT_KEY_RIGHT) nextCol++;
+    if (key == GLUT_KEY_UP)    nextRow++;
+    if (key == GLUT_KEY_DOWN)  nextRow--;
 
-if (key == GLUT_KEY_LEFT)  nextCol--;
-if (key == GLUT_KEY_RIGHT) nextCol++;
-if (key == GLUT_KEY_UP)    nextRow++;
-if (key == GLUT_KEY_DOWN)  nextRow--;
+    if (nextRow >= 0 && nextRow < ROWS && nextCol >= 0 && nextCol < COLS) {
+        if (grid[nextRow][nextCol] != 1) {
+            carRow = nextRow;
+            carCol = nextCol;
 
-if (nextRow >= 0 && nextRow < ROWS && nextCol >= 0 && nextCol < COLS) {
-    if (grid[nextRow][nextCol] != 1) {
-        carRow = nextRow;
-        carCol = nextCol;
-    }
-}
+            // Consume 1 fuel per move
+            fuel--;
+            if (fuel <= 0) {
+                fuel = 0;
+                triggerGameOver("OUT OF FUEL!");
+            }
 
-
-//top hud bar
-
-void drawTopBar() {
-    DrawString(20, 800, "Driver: Player", colors[WHITE]);
-
-    if (taxiColor == 1)
-        DrawString(330, 800, "Taxi: YELLOW", colors[YELLOW]);
-    else
-        DrawString(330, 800, "Taxi: RED", colors[RED]);
-
-    DrawString(580, 800, "Score: " + Num2Str(score) + "  Time: " + Num2Str(timeLeft) + "s", colors[YELLOW]);
-}
-
-
-//main menu
-
-void drawMenu() {
-    DrawString(330, 620, "=== RUSH HOUR ===", colors[YELLOW]);
-    
-    if (taxiColor == 1)
-        DrawString(280, 540, "Taxi: YELLOW  (Press T to change)", colors[YELLOW]);
-    else
-        DrawString(280, 540, "Taxi: RED  (Press T to change)", colors[RED]);
-
-    DrawString(300, 440, "1. Start New Game", colors[WHITE]);
-    DrawString(300, 380, "2. View Leaderboard", colors[WHITE]);
-    DrawString(300, 320, "ESC. Exit", colors[WHITE]);
-}
-
-
-//leaderboard file reading
-
-void drawLeaderboard() {
-    DrawString(320, 620, "LEADERBOARD", colors[YELLOW]);
-
-    ifstream file("highscores.txt");
-    if (file.is_open()) {
-        string line;
-        int y = 520;
-        while (getline(file, line)) {
-            DrawString(300, y, line, colors[WHITE]);
-            y -= 40;
+            // Refuel at Fuel Station (3)
+            if (grid[carRow][carCol] == 3) {
+                fuel = 100;
+            }
         }
-        file.close();
-    } else {
-        DrawString(300, 520, "1. Player 1 - 100", colors[WHITE]);
-        DrawString(300, 470, "2. Player 2 - 50", colors[WHITE]);
     }
-
-    DrawString(300, 280, "Press B to go Back", colors[YELLOW]);
 }
 
-
-//
+// 8. Menu Controls & Pause Key (Inside PrintableKeys)
+if (screen == 0) {
+    if (key == '1') { resetGame(); screen = 2; }
+    if (key == '2') screen = 1;
+    if (key == 't' || key == 'T') taxiColor = (taxiColor == 1) ? 2 : 1;
+}
+else if (screen == 1) {
+    if (key == 'b' || key == 'B') screen = 0;
+}
+else if (screen == 2) {
+    if (key == 'm' || key == 'M') screen = 0;
+    if (key == 'p' || key == 'P') isPaused = !isPaused; // Pause/Resume toggle
+}
