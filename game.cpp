@@ -1,8 +1,8 @@
 // ============================================================
-//  game.cpp  –  Rush Hour - PF Project (4 Passengers + Destinations)
-//  Name 1: [Your Name]        Roll Number: [Your Roll Number]
-//  Name 2: [Partner Name]     Roll Number: [Partner Roll Number]
-//  Section: [Your Section]
+//  game.cpp  –  Rush Hour - PF Project
+//  Name 1: Kashaf Iman        Roll Number: 260201071
+//  Name 2: Eman fatima    Roll Number: 260201100
+//  Section: CS 07(A)
 // ============================================================
 
 #include "util.h"
