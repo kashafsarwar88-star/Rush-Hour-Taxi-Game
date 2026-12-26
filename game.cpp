@@ -1,11 +1,11 @@
 // ============================================================
-//  game.cpp  –  Rush Hour - PF Project
+//  game.cpp  –  Rush Hour 
 //  Name 1: Kashaf Iman        Roll Number: 260201071
-//  Name 2: Eman fatima    Roll Number: 260201100
-//  Section: CS 07(A)
+//  Name 2: Eman Fatima        roll number :260201100
+//  Section: CS 07 A
 // ============================================================
 
-#include "util.h"
+#include "util.h"             // colour, shapes , and other functions
 #include <iostream>
 #include <string>
 #include <cmath>
@@ -529,6 +529,3 @@ int main(int argc, char* argv[]) {
     delete[] trafficDir;
     return 0;
 }
-
-
-
